@@ -45,7 +45,7 @@
     }
 
     .cw-cell.selected-cell {
-      background-color: #facc15 !important; /* yellow-400 */
+      background-color: #dce9f9 !important; /* yellow-400 */
       box-shadow: inset 0 0 0 2px #854d0e;
       z-index: 2;
     }
@@ -61,12 +61,12 @@
     }
 
     .cw-cell.selected-cell.status-correct {
-      background-color: #fde047 !important;
+      background-color: #ddfbe3 !important;
       color: #166534;
     }
 
     .cw-cell.selected-cell.status-incorrect {
-      background-color: #fde047 !important;
+      background-color: #fee2de !important;
       color: #991b1b;
     }
 
@@ -142,7 +142,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
-            Web Dev &amp; Programming Crossword
+            HTML, CSS, &amp; JS Crossword
           </h1>
           <p id="placedSummary" class="text-xs text-slate-500 font-medium">
             Generating interconnected grid...
@@ -190,6 +190,10 @@
     <!-- Action Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
       <div class="flex flex-wrap items-center gap-2">
+		<label for="autoCheckPuzzleBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="autoCheckPuzzleBtn" class="w-4 h-4 accent-white rounded cursor-pointer" />
+          <span>Autocheck Puzzle</span>
+        </label>
         <button id="checkPuzzleBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors flex items-center gap-1.5">
           <span>&#10003;</span> Check Puzzle
         </button>
@@ -352,6 +356,7 @@
     const statusToast = document.getElementById("statusToast");
     const zoomLabel = document.getElementById("zoomLabel");
     const hiddenInput = document.getElementById("hiddenKeyboardInput");
+    const autoCheckToggle = document.getElementById("autoCheckPuzzleBtn");
 
     /*************************************************************************
      * 3. CROSSWORD GENERATOR (Multi-attempt greedy backtracker for max fit)
@@ -843,8 +848,13 @@
       if (!selectedCell) return;
       const letter = ch.toUpperCase();
       if (!/^[A-Z]$/.test(letter)) return;
-      userGrid[selectedCell.r][selectedCell.c] = letter;
-      statusGrid[selectedCell.r][selectedCell.c] = null; // Clear old check mark on edit
+      const { r, c } = selectedCell;
+      userGrid[r][c] = letter;
+      if (autoCheckToggle.checked) {
+        statusGrid[r][c] = letter === puzzle.grid[r][c] ? "correct" : "incorrect";
+      } else {
+        statusGrid[r][c] = null; // Clear old check mark on edit
+      }
       moveSelection(1);
       updateHighlights();
       updateStats();
@@ -994,7 +1004,7 @@
     // Button handlers
     document.getElementById("toggleDirBtn").addEventListener("click", toggleDirection);
 
-    document.getElementById("checkPuzzleBtn").addEventListener("click", () => {
+    function runPuzzleCheck(showMessage = true) {
       let correct = 0;
       let incorrect = 0;
       let empty = 0;
@@ -1016,12 +1026,31 @@
       }
       updateHighlights();
       updateStats();
-      if (incorrect === 0 && empty === 0) {
-        showToast("Every single letter is correct! Congratulations!", "success");
-        checkAutoWin();
-      } else {
-        showToast(`Checked: ${correct} correct, ${incorrect} incorrect, ${empty} empty.`, incorrect > 0 ? "error" : "info");
+      if (showMessage) {
+        if (incorrect === 0 && empty === 0) {
+          showToast("Every single letter is correct! Congratulations!", "success");
+          checkAutoWin();
+        } else {
+          showToast(`Checked: ${correct} correct, ${incorrect} incorrect, ${empty} empty.`, incorrect > 0 ? "error" : "info");
+        }
       }
+    }
+
+    autoCheckToggle.addEventListener("change", () => {
+      if (autoCheckToggle.checked) {
+        runPuzzleCheck(false);
+      } else {
+        for (let r = 0; r < puzzle.height; r++) {
+          for (let c = 0; c < puzzle.width; c++) {
+            statusGrid[r][c] = null;
+          }
+        }
+        updateHighlights();
+      }
+    });
+
+    document.getElementById("checkPuzzleBtn").addEventListener("click", () => {
+      runPuzzleCheck(true);
     });
 
     document.getElementById("revealLetterBtn").addEventListener("click", () => {
