@@ -1,15 +1,1103 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nasa Pic or Smth Idk</title>
-  <link rel="stylesheet" href="style.css">
-  <script src=”images.js” async></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Dev & Programming Crossword</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Custom font setup and smooth styling */
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono-grid {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Crossword cell styling */
+    .cw-grid {
+      display: grid;
+      gap: 2px;
+      background-color: #0f172a;
+      padding: 6px;
+      border-radius: 12px;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+      user-select: none;
+    }
+
+    .cw-cell {
+      position: relative;
+      background-color: #1e293b;
+      border-radius: 3px;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .cw-cell.active-cell-bg {
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .cw-cell.word-highlight {
+      background-color: #dbeafe !important; /* blue-100 */
+    }
+
+    .cw-cell.selected-cell {
+      background-color: #facc15 !important; /* yellow-400 */
+      box-shadow: inset 0 0 0 2px #854d0e;
+      z-index: 2;
+    }
+
+    .cw-cell.status-correct {
+      background-color: #dcfce7 !important; /* green-100 */
+      color: #166534;
+    }
+
+    .cw-cell.status-incorrect {
+      background-color: #fee2e2 !important; /* red-100 */
+      color: #991b1b;
+    }
+
+    .cw-cell.selected-cell.status-correct {
+      background-color: #fde047 !important;
+      color: #166534;
+    }
+
+    .cw-cell.selected-cell.status-incorrect {
+      background-color: #fde047 !important;
+      color: #991b1b;
+    }
+
+    .cw-num {
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      font-size: 0.56rem;
+      line-height: 1;
+      font-weight: 700;
+      color: #334155;
+      pointer-events: none;
+    }
+
+    .cw-letter {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #0f172a;
+      pointer-events: none;
+    }
+
+    /* Custom scrollbars for clue panels and grid */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
 </head>
-<body>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-<img src="https://cdn.esahubble.org/archives/images/large/heic1501a.jpg" id="img" class="img">
+  <!-- Hidden input to capture mobile & desktop keyboard typing cleanly -->
+  <input
+    id="hiddenKeyboardInput"
+    type="text"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="characters"
+    spellcheck="false"
+    aria-label="Crossword input"
+    class="fixed opacity-0 pointer-events-none w-1 h-1 top-0 left-0"
+  />
 
+  <!-- Top Navigation / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white flex items-center justify-center font-mono-grid font-bold text-lg shadow-md">
+          CW
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            Web Dev &amp; Programming Crossword
+          </h1>
+          <p id="placedSummary" class="text-xs text-slate-500 font-medium">
+            Generating interconnected grid...
+          </p>
+        </div>
+      </div>
+
+      <!-- Progress Stats -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-3 text-xs sm:text-sm font-semibold">
+          <span class="text-slate-600">Filled: <strong id="filledCount" class="text-indigo-600">0/0</strong></span>
+          <span class="w-px h-4 bg-slate-300"></span>
+          <span class="text-slate-600">Words Correct: <strong id="wordsCorrectCount" class="text-emerald-600">0/0</strong></span>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200 p-1">
+          <button id="zoomOutBtn" title="Zoom Out" class="px-2.5 py-1 text-sm font-bold rounded-lg hover:bg-white transition-colors text-slate-700">-</button>
+          <span id="zoomLabel" class="px-2 text-xs font-semibold text-slate-600 w-12 text-center">32px</span>
+          <button id="zoomInBtn" title="Zoom In" class="px-2.5 py-1 text-sm font-bold rounded-lg hover:bg-white transition-colors text-slate-700">+</button>
+          <button id="fitBtn" title="Fit to Screen" class="px-2.5 py-1 text-xs font-semibold rounded-lg hover:bg-white transition-colors text-indigo-600 ml-1">Fit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Clue Banner -->
+    <div class="bg-indigo-50 border-t border-indigo-100">
+      <div class="max-w-[1600px] mx-auto px-4 py-2 flex items-center gap-3 min-h-[42px]">
+        <span id="activeClueBadge" class="shrink-0 bg-indigo-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg uppercase tracking-wide">
+          --
+        </span>
+        <p id="activeClueText" class="text-sm font-medium text-indigo-950 truncate sm:whitespace-normal">
+          Click any white cell or a clue to begin solving.
+        </p>
+        <button id="toggleDirBtn" class="ml-auto shrink-0 text-xs font-semibold bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition-colors">
+          Switch Dir (Space)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1 flex flex-col gap-4">
+
+    <!-- Action Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="checkPuzzleBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors flex items-center gap-1.5">
+          <span>&#10003;</span> Check Puzzle
+        </button>
+        <button id="revealLetterBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors">
+          Reveal Letter
+        </button>
+        <button id="revealWordBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors">
+          Reveal Word
+        </button>
+        <button id="clearGridBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 transition-colors">
+          Clear Grid
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="regenerateBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          &#8635; Shuffle Layout
+        </button>
+      </div>
+    </div>
+
+    <!-- Notification / Status Banner (replaces alert/confirm) -->
+    <div id="statusToast" class="hidden rounded-2xl p-3 text-sm font-semibold border shadow-sm transition-all animate-pop"></div>
+
+    <!-- Grid + Clues Layout -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 min-h-0">
+
+      <!-- Crossword Grid Container -->
+      <section class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col min-h-[420px]">
+        <div class="flex items-center justify-between mb-2 text-xs text-slate-500">
+          <span>Tip: Use Arrow keys to move, Backspace to erase, Space or click active cell to toggle Across/Down.</span>
+          <span id="gridDimsLabel" class="font-mono-grid font-semibold text-slate-600">-- x --</span>
+        </div>
+
+        <div id="gridViewport" class="flex-1 overflow-auto custom-scroll flex items-start justify-start sm:justify-center p-2 bg-slate-50 rounded-xl border border-slate-200">
+          <div id="crosswordGrid" class="cw-grid font-mono-grid"></div>
+        </div>
+      </section>
+
+      <!-- Clues Panel -->
+      <aside class="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 max-h-[750px] xl:max-h-[calc(100vh-220px)]">
+        <!-- Across Clues -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[240px] overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Across</h2>
+            <span id="acrossCountBadge" class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <ul id="acrossCluesList" class="p-2 space-y-1 overflow-y-auto custom-scroll flex-1 text-sm"></ul>
+        </div>
+
+        <!-- Down Clues -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[240px] overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Down</h2>
+            <span id="downCountBadge" class="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <ul id="downCluesList" class="p-2 space-y-1 overflow-y-auto custom-scroll flex-1 text-sm"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Unplaced words fallback notice (only shown if a layout couldn't place 100%) -->
+    <div id="unplacedBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900"></div>
+  </main>
+
+  <!-- Clear Grid Confirmation Modal (never uses native confirm/alert) -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 animate-pop border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Clear entire grid?</h3>
+      <p class="text-sm text-slate-600 mb-5">This will erase all letters you have typed so far. The crossword layout will stay the same.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
+        <button id="confirmClearBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Celebration Modal -->
+  <div id="winModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 text-center animate-pop border border-emerald-200">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+        &#127881;
+      </div>
+      <h3 class="text-2xl font-extrabold text-slate-900 mb-2">Puzzle Solved!</h3>
+      <p class="text-sm text-slate-600 mb-5">
+        Awesome job! You correctly completed all <span id="winWordCount" class="font-bold text-emerald-600">32</span> web development and programming terms.
+      </p>
+      <div class="flex justify-center gap-3">
+        <button id="closeWinBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">Keep Viewing</button>
+        <button id="playAgainBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Shuffle New Layout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. EXACT WORD LIST & CLUES (32 terms)
+     *************************************************************************/
+    const WORD_BANK = [
+      { word: "ALPHANUMERIC", clue: "Numbers 0 - 9, uppercase and lowercase letters A - Z, and @, #, *, and &." },
+      { word: "LOREMIPSUM", clue: "Common placeholder text." },
+      { word: "API", clue: "A set of rules and protocols that determine how one application can request data from another, abbr." },
+      { word: "VH", clue: "The height of the viewport." },
+      { word: "ASM", clue: "A low-level programming language in which lets a programmer control the processor and its memory directly, abbr." },
+      { word: "VW", clue: "The width of the viewport." },
+      { word: "ASSEMBLY", clue: "A low-level programming language in which lets a programmer control the processor and its memory directly." },
+      { word: "WORLDWIDEWEB", clue: "What www stands for." },
+      { word: "BROWSER", clue: "Allows you to access websites." },
+      { word: "CS", clue: "Computer science, abbr." },
+      { word: "CSS", clue: "Cascading style sheets, abbr." },
+      { word: "FFF", clue: "When compressed, #ffffff can turn into this color code (remove the hashtag from your answer)" },
+      { word: "EM", clue: "The default font size for text on a page. Inherited from parents." },
+      { word: "APPLICATIONPROGRAMMINGINTERFACE", clue: "A set of rules and protocols that determine how one application can request data from another." },
+      { word: "FIXED", clue: "What position allows you to have an object stuck on a specific point on the screen?" },
+      { word: "HEX", clue: "A color code formatted #xxxxxx" },
+      { word: "HEXADECIMAL", clue: "Hex typically stands for this." },
+      { word: "HSL", clue: "Hue, saturation, lightness." },
+      { word: "HTML", clue: "Hypertext markup language, abbr." },
+      { word: "INHERITS", clue: "Gets from parent elements." },
+      { word: "JS", clue: "JavaScript, abbr." },
+      { word: "OPACITY", clue: "Affects how transparent something is." },
+      { word: "PIXEL", clue: "Each individual dot on a display." },
+      { word: "POINT", clue: "Equal to 3/4 of a pixel." },
+      { word: "PT", clue: "Equal to 3/4 of a pixel, abbr." },
+      { word: "PROGRAMMERS", clue: "People who code are called..." },
+      { word: "PX", clue: "Each individual dot on a display, abbr." },
+      { word: "REM", clue: "By default, this is 16px." },
+      { word: "RESPONSIVE", clue: "When a website is able to adapt to the device it is run on." },
+      { word: "RGB", clue: "Red, green blue, abbr." },
+      { word: "RGBA", clue: "Red, green, blue, alpha, abbr." },
+      { word: "FLEXBOX", clue: "A layout model for arranging items (horizontally or vertically) within a container, in a flexible and responsive way." }
+    ];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    let puzzle = null;          // Generated crossword data { width, height, grid, words, unplaced }
+    let userGrid = [];          // 2D array of user-entered letters
+    let statusGrid = [];        // 2D array: null | 'correct' | 'incorrect'
+    let cellToWords = {};       // "r,c" -> { across: wordObj|null, down: wordObj|null }
+    let selectedCell = null;    // { r, c }
+    let activeDir = "across";   // "across" | "down"
+    let cellSize = 32;          // px
+    let winShown = false;
+
+    // DOM Elements
+    const gridEl = document.getElementById("crosswordGrid");
+    const gridViewport = document.getElementById("gridViewport");
+    const acrossListEl = document.getElementById("acrossCluesList");
+    const downListEl = document.getElementById("downCluesList");
+    const activeClueBadge = document.getElementById("activeClueBadge");
+    const activeClueText = document.getElementById("activeClueText");
+    const filledCountEl = document.getElementById("filledCount");
+    const wordsCorrectCountEl = document.getElementById("wordsCorrectCount");
+    const placedSummaryEl = document.getElementById("placedSummary");
+    const gridDimsLabel = document.getElementById("gridDimsLabel");
+    const acrossCountBadge = document.getElementById("acrossCountBadge");
+    const downCountBadge = document.getElementById("downCountBadge");
+    const unplacedBox = document.getElementById("unplacedBox");
+    const statusToast = document.getElementById("statusToast");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const hiddenInput = document.getElementById("hiddenKeyboardInput");
+
+    /*************************************************************************
+     * 3. CROSSWORD GENERATOR (Multi-attempt greedy backtracker for max fit)
+     *************************************************************************/
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /**
+     * Attempts a single crossword layout generation.
+     * Uses a sparse Map ("r,c" -> char) so coordinates can expand naturally.
+     */
+    function generateSingleLayout(seedShuffle = false) {
+      const board = new Map();
+      const placed = [];
+      const key = (r, c) => `${r},${c}`;
+
+      // Always place APPLICATIONPROGRAMMINGINTERFACE first horizontally at (0,0)
+      // Then sort remaining words by length descending (with slight shuffle for variety)
+      const longest = WORD_BANK.find(w => w.word === "APPLICATIONPROGRAMMINGINTERFACE");
+      let rest = WORD_BANK.filter(w => w !== longest);
+      if (seedShuffle) {
+        // Keep longer words generally earlier while adding randomness
+        rest = rest.sort((a, b) => (b.word.length - a.word.length) + (Math.random() * 5 - 2.5));
+      } else {
+        rest = rest.sort((a, b) => b.word.length - a.word.length);
+      }
+
+      const queue = [longest, ...rest];
+
+      // Place first word horizontally
+      const first = queue.shift();
+      for (let i = 0; i < first.word.length; i++) {
+        board.set(key(0, i), first.word[i]);
+      }
+      placed.push({ ...first, r: 0, c: 0, dir: "across" });
+
+      // Check if word can validly be placed at (r, c, dir)
+      function canPlace(word, r, c, dir) {
+        const dr = dir === "down" ? 1 : 0;
+        const dc = dir === "across" ? 1 : 0;
+        const pr = dir === "across" ? 1 : 0; // perpendicular
+        const pc = dir === "down" ? 1 : 0;
+
+        // Cell right before start and right after end must be empty
+        if (board.has(key(r - dr, c - dc))) return -1;
+        if (board.has(key(r + dr * word.length, c + dc * word.length))) return -1;
+
+        let intersections = 0;
+
+        for (let i = 0; i < word.length; i++) {
+          const cr = r + dr * i;
+          const cc = c + dc * i;
+          const existing = board.get(key(cr, cc));
+
+          if (existing !== undefined) {
+            if (existing !== word[i]) return -1;
+            intersections++;
+          } else {
+            // Ensure no accidental adjacent parallel word touching
+            if (board.has(key(cr + pr, cc + pc)) || board.has(key(cr - pr, cc - pc))) {
+              return -1;
+            }
+          }
+        }
+
+        // Prevent duplicate exact overlap with an existing word
+        for (const p of placed) {
+          if (p.dir === dir) {
+            if (dir === "across" && p.r === r) {
+              const pEnd = p.c + p.word.length - 1;
+              const nEnd = c + word.length - 1;
+              if (!(nEnd < p.c || c > pEnd)) return -1;
+            }
+            if (dir === "down" && p.c === c) {
+              const pEnd = p.r + p.word.length - 1;
+              const nEnd = r + word.length - 1;
+              if (!(nEnd < p.r || r > pEnd)) return -1;
+            }
+          }
+        }
+
+        return intersections;
+      }
+
+      // Track bounding box to prefer compact layouts
+      let minR = 0, maxR = 0, minC = 0, maxC = first.word.length - 1;
+
+      function updateBounds(r, c, len, dir) {
+        const er = dir === "down" ? r + len - 1 : r;
+        const ec = dir === "across" ? c + len - 1 : c;
+        if (r < minR) minR = r;
+        if (er > maxR) maxR = er;
+        if (c < minC) minC = c;
+        if (ec > maxC) maxC = ec;
+      }
+
+      const unplaced = [];
+
+      // Try placing remaining words
+      for (const item of queue) {
+        const word = item.word;
+        const candidates = [];
+
+        // Find all intersections with already-placed words
+        for (const p of placed) {
+          const newDir = p.dir === "across" ? "down" : "across";
+          for (let i = 0; i < p.word.length; i++) {
+            const pr = p.dir === "down" ? p.r + i : p.r;
+            const pc = p.dir === "across" ? p.c + i : p.c;
+            const ch = p.word[i];
+
+            for (let j = 0; j < word.length; j++) {
+              if (word[j] !== ch) continue;
+              const sr = newDir === "down" ? pr - j : pr;
+              const sc = newDir === "across" ? pc - j : pc;
+              const inter = canPlace(word, sr, sc, newDir);
+              if (inter > 0) {
+                const er = newDir === "down" ? sr + word.length - 1 : sr;
+                const ec = newDir === "across" ? sc + word.length - 1 : sc;
+                const nMinR = Math.min(minR, sr);
+                const nMaxR = Math.max(maxR, er);
+                const nMinC = Math.min(minC, sc);
+                const nMaxC = Math.max(maxC, ec);
+                const area = (nMaxR - nMinR + 1) * (nMaxC - nMinC + 1);
+                // Prefer more intersections and tighter bounding box
+                const score = inter * 120 - area * 0.15 + Math.random() * 8;
+                candidates.push({ r: sr, c: sc, dir: newDir, score });
+              }
+            }
+          }
+        }
+
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => b.score - a.score);
+          const best = candidates[0];
+          const dr = best.dir === "down" ? 1 : 0;
+          const dc = best.dir === "across" ? 1 : 0;
+          for (let i = 0; i < word.length; i++) {
+            board.set(key(best.r + dr * i, best.c + dc * i), word[i]);
+          }
+          placed.push({ ...item, r: best.r, c: best.c, dir: best.dir });
+          updateBounds(best.r, best.c, word.length, best.dir);
+        } else {
+          unplaced.push(item);
+        }
+      }
+
+      // Second pass for any unplaced words (in case newly placed words opened intersections)
+      const stillUnplaced = [];
+      for (const item of unplaced) {
+        let didPlace = false;
+        for (const p of placed) {
+          if (didPlace) break;
+          const newDir = p.dir === "across" ? "down" : "across";
+          for (let i = 0; i < p.word.length && !didPlace; i++) {
+            const pr = p.dir === "down" ? p.r + i : p.r;
+            const pc = p.dir === "across" ? p.c + i : p.c;
+            for (let j = 0; j < item.word.length && !didPlace; j++) {
+              if (item.word[j] !== p.word[i]) continue;
+              const sr = newDir === "down" ? pr - j : pr;
+              const sc = newDir === "across" ? pc - j : pc;
+              if (canPlace(item.word, sr, sc, newDir) > 0) {
+                const dr = newDir === "down" ? 1 : 0;
+                const dc = newDir === "across" ? 1 : 0;
+                for (let k = 0; k < item.word.length; k++) {
+                  board.set(key(sr + dr * k, sc + dc * k), item.word[k]);
+                }
+                placed.push({ ...item, r: sr, c: sc, dir: newDir });
+                updateBounds(sr, sc, item.word.length, newDir);
+                didPlace = true;
+              }
+            }
+          }
+        }
+        if (!didPlace) stillUnplaced.push(item);
+      }
+
+      // Normalize coordinates to start at (0, 0)
+      const height = maxR - minR + 1;
+      const width = maxC - minC + 1;
+      const grid = Array.from({ length: height }, () => Array(width).fill(null));
+
+      for (const [k, ch] of board.entries()) {
+        const [r, c] = k.split(",").map(Number);
+        grid[r - minR][c - minC] = ch;
+      }
+
+      const normWords = placed.map(w => ({
+        word: w.word,
+        clue: w.clue,
+        r: w.r - minR,
+        c: w.c - minC,
+        dir: w.dir,
+        num: 0
+      }));
+
+      // Assign standard crossword cell numbering (top-to-bottom, left-to-right)
+      let currentNum = 1;
+      const startMap = new Map();
+      for (let r = 0; r < height; r++) {
+        for (let c = 0; c < width; c++) {
+          const startsAcross = normWords.some(w => w.dir === "across" && w.r === r && w.c === c);
+          const startsDown = normWords.some(w => w.dir === "down" && w.r === r && w.c === c);
+          if (startsAcross || startsDown) {
+            startMap.set(`${r},${c}`, currentNum);
+            normWords.forEach(w => {
+              if (w.r === r && w.c === c) w.num = currentNum;
+            });
+            currentNum++;
+          }
+        }
+      }
+
+      normWords.sort((a, b) => a.num - b.num || (a.dir === "across" ? -1 : 1));
+
+      return {
+        width,
+        height,
+        grid,
+        words: normWords,
+        unplaced: stillUnplaced,
+        startMap,
+        score: normWords.length * 10000 - width * height
+      };
+    }
+
+    /**
+     * Runs multiple layout attempts and selects the best (most words placed, compact grid)
+     */
+    function buildBestCrossword(attempts = 30) {
+      let best = null;
+      for (let i = 0; i < attempts; i++) {
+        const candidate = generateSingleLayout(i > 0);
+        if (!best || candidate.score > best.score) {
+          best = candidate;
+        }
+        // If all 32 placed and reasonably compact, we can finish quickly after a few tries
+        if (i >= 12 && best.words.length === WORD_BANK.length) break;
+      }
+      return best;
+    }
+
+    /*************************************************************************
+     * 4. INITIALIZATION & RENDERING
+     *************************************************************************/
+    function initPuzzle() {
+      winShown = false;
+      hideToast();
+      puzzle = buildBestCrossword(35);
+
+      userGrid = Array.from({ length: puzzle.height }, () => Array(puzzle.width).fill(""));
+      statusGrid = Array.from({ length: puzzle.height }, () => Array(puzzle.width).fill(null));
+      cellToWords = {};
+
+      // Map each cell to its across/down word objects
+      for (const w of puzzle.words) {
+        const dr = w.dir === "down" ? 1 : 0;
+        const dc = w.dir === "across" ? 1 : 0;
+        for (let i = 0; i < w.word.length; i++) {
+          const r = w.r + dr * i;
+          const c = w.c + dc * i;
+          const k = `${r},${c}`;
+          if (!cellToWords[k]) cellToWords[k] = { across: null, down: null };
+          cellToWords[k][w.dir] = w;
+        }
+      }
+
+      // Select the first word automatically
+      if (puzzle.words.length > 0) {
+        selectedCell = { r: puzzle.words[0].r, c: puzzle.words[0].c };
+        activeDir = puzzle.words[0].dir;
+      }
+
+      // Update headers & unplaced notice
+      placedSummaryEl.textContent = `${puzzle.words.length} of ${WORD_BANK.length} words interconnected`;
+      gridDimsLabel.textContent = `${puzzle.width} × ${puzzle.height}`;
+
+      if (puzzle.unplaced.length > 0) {
+        unplacedBox.classList.remove("hidden");
+        unplacedBox.innerHTML = `<strong>Note:</strong> ${puzzle.unplaced.length} word(s) couldn't fit in this random shuffle: ${puzzle.unplaced.map(u => `<code>${u.word}</code>`).join(", ")}. Click <strong>Shuffle Layout</strong> to try a new grid!`;
+      } else {
+        unplacedBox.classList.add("hidden");
+      }
+
+      fitGridToViewport();
+      renderGrid();
+      renderClues();
+      updateHighlights();
+      updateStats();
+    }
+
+    function fitGridToViewport() {
+      const availW = Math.max(300, gridViewport.clientWidth - 28);
+      const ideal = Math.floor((availW - puzzle.width * 2) / puzzle.width);
+      cellSize = Math.max(22, Math.min(38, ideal));
+      applyCellSize();
+    }
+
+    function applyCellSize() {
+      gridEl.style.gridTemplateColumns = `repeat(${puzzle.width}, ${cellSize}px)`;
+      gridEl.style.gridTemplateRows = `repeat(${puzzle.height}, ${cellSize}px)`;
+      gridEl.style.fontSize = `${Math.max(11, Math.floor(cellSize * 0.52))}px`;
+      zoomLabel.textContent = `${cellSize}px`;
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      for (let r = 0; r < puzzle.height; r++) {
+        for (let c = 0; c < puzzle.width; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cw-cell";
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (puzzle.grid[r][c] !== null) {
+            cell.classList.add("active-cell-bg");
+            const num = puzzle.startMap.get(`${r},${c}`);
+            if (num) {
+              const numSpan = document.createElement("span");
+              numSpan.className = "cw-num";
+              numSpan.textContent = num;
+              cell.appendChild(numSpan);
+            }
+
+            const letterSpan = document.createElement("span");
+            letterSpan.className = "cw-letter";
+            letterSpan.textContent = userGrid[r][c];
+            cell.appendChild(letterSpan);
+
+            cell.addEventListener("click", () => handleCellClick(r, c));
+          }
+
+          gridEl.appendChild(cell);
+        }
+      }
+      applyCellSize();
+    }
+
+    function renderClues() {
+      acrossListEl.innerHTML = "";
+      downListEl.innerHTML = "";
+
+      const acrossWords = puzzle.words.filter(w => w.dir === "across");
+      const downWords = puzzle.words.filter(w => w.dir === "down");
+
+      acrossCountBadge.textContent = acrossWords.length;
+      downCountBadge.textContent = downWords.length;
+
+      const buildItem = (w) => {
+        const li = document.createElement("li");
+        li.dataset.num = w.num;
+        li.dataset.dir = w.dir;
+        li.className = "clue-item px-3 py-2 rounded-xl cursor-pointer transition-colors hover:bg-slate-100 flex gap-2 items-start border border-transparent";
+        li.innerHTML = `
+          <span class="font-bold text-indigo-700 min-w-[24px]">${w.num}.</span>
+          <span class="text-slate-700 leading-snug">${w.clue} <span class="text-xs text-slate-400 font-semibold">(${w.word.length})</span></span>
+        `;
+        li.addEventListener("click", () => {
+          selectedCell = { r: w.r, c: w.c };
+          activeDir = w.dir;
+          updateHighlights();
+          focusCellInView(w.r, w.c);
+          hiddenInput.focus({ preventScroll: true });
+        });
+        return li;
+      };
+
+      acrossWords.forEach(w => acrossListEl.appendChild(buildItem(w)));
+      downWords.forEach(w => downListEl.appendChild(buildItem(w)));
+    }
+
+    /*************************************************************************
+     * 5. SELECTION, HIGHLIGHTS & NAVIGATION
+     *************************************************************************/
+    function getActiveWord() {
+      if (!selectedCell) return null;
+      const entry = cellToWords[`${selectedCell.r},${selectedCell.c}`];
+      if (!entry) return null;
+      if (entry[activeDir]) return entry[activeDir];
+      const other = activeDir === "across" ? "down" : "across";
+      if (entry[other]) {
+        activeDir = other;
+        return entry[other];
+      }
+      return null;
+    }
+
+    function handleCellClick(r, c) {
+      if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+        toggleDirection();
+      } else {
+        selectedCell = { r, c };
+        const entry = cellToWords[`${r},${c}`];
+        if (entry && !entry[activeDir]) {
+          activeDir = activeDir === "across" ? "down" : "across";
+        }
+      }
+      updateHighlights();
+      hiddenInput.focus({ preventScroll: true });
+    }
+
+    function toggleDirection() {
+      if (!selectedCell) return;
+      const entry = cellToWords[`${selectedCell.r},${selectedCell.c}`];
+      if (!entry) return;
+      const other = activeDir === "across" ? "down" : "across";
+      if (entry[other]) {
+        activeDir = other;
+        updateHighlights();
+      }
+    }
+
+    function getCellEl(r, c) {
+      return gridEl.querySelector(`.cw-cell[data-r="${r}"][data-c="${c}"]`);
+    }
+
+    function focusCellInView(r, c) {
+      const el = getCellEl(r, c);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      }
+    }
+
+    function updateHighlights() {
+      // Reset all cell classes
+      const cells = gridEl.querySelectorAll(".cw-cell.active-cell-bg");
+      cells.forEach(cell => {
+        cell.classList.remove("word-highlight", "selected-cell", "status-correct", "status-incorrect");
+        const r = Number(cell.dataset.r);
+        const c = Number(cell.dataset.c);
+        const st = statusGrid[r][c];
+        if (st === "correct") cell.classList.add("status-correct");
+        if (st === "incorrect") cell.classList.add("status-incorrect");
+        const letterSpan = cell.querySelector(".cw-letter");
+        if (letterSpan) letterSpan.textContent = userGrid[r][c];
+      });
+
+      const activeWord = getActiveWord();
+      if (activeWord) {
+        const dr = activeWord.dir === "down" ? 1 : 0;
+        const dc = activeWord.dir === "across" ? 1 : 0;
+        for (let i = 0; i < activeWord.word.length; i++) {
+          const el = getCellEl(activeWord.r + dr * i, activeWord.c + dc * i);
+          if (el) el.classList.add("word-highlight");
+        }
+
+        // Update active clue banner
+        activeClueBadge.textContent = `${activeWord.num} ${activeWord.dir.toUpperCase()}`;
+        activeClueText.textContent = `${activeWord.clue} (${activeWord.word.length} letters)`;
+      }
+
+      if (selectedCell) {
+        const selEl = getCellEl(selectedCell.r, selectedCell.c);
+        if (selEl) selEl.classList.add("selected-cell");
+      }
+
+      // Highlight matching clue in list
+      document.querySelectorAll(".clue-item").forEach(li => {
+        const isMatch = activeWord && Number(li.dataset.num) === activeWord.num && li.dataset.dir === activeWord.dir;
+        li.classList.toggle("bg-indigo-100", isMatch);
+        li.classList.toggle("border-indigo-300", isMatch);
+        li.classList.toggle("font-semibold", isMatch);
+        if (isMatch) {
+          li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    }
+
+    function moveSelection(step) {
+      const activeWord = getActiveWord();
+      if (!activeWord || !selectedCell) return;
+      const dr = activeWord.dir === "down" ? 1 : 0;
+      const dc = activeWord.dir === "across" ? 1 : 0;
+      const nr = selectedCell.r + dr * step;
+      const nc = selectedCell.c + dc * step;
+      if (nr >= 0 && nr < puzzle.height && nc >= 0 && nc < puzzle.width && puzzle.grid[nr][nc] !== null) {
+        selectedCell = { r: nr, c: nc };
+        focusCellInView(nr, nc);
+      }
+    }
+
+    function handleLetterInput(ch) {
+      if (!selectedCell) return;
+      const letter = ch.toUpperCase();
+      if (!/^[A-Z]$/.test(letter)) return;
+      userGrid[selectedCell.r][selectedCell.c] = letter;
+      statusGrid[selectedCell.r][selectedCell.c] = null; // Clear old check mark on edit
+      moveSelection(1);
+      updateHighlights();
+      updateStats();
+      checkAutoWin();
+    }
+
+    function handleBackspace() {
+      if (!selectedCell) return;
+      if (userGrid[selectedCell.r][selectedCell.c] !== "") {
+        userGrid[selectedCell.r][selectedCell.c] = "";
+        statusGrid[selectedCell.r][selectedCell.c] = null;
+      } else {
+        moveSelection(-1);
+        userGrid[selectedCell.r][selectedCell.c] = "";
+        statusGrid[selectedCell.r][selectedCell.c] = null;
+      }
+      updateHighlights();
+      updateStats();
+    }
+
+    function handleArrowKey(key) {
+      if (!selectedCell) return;
+      let { r, c } = selectedCell;
+      if (key === "ArrowRight") {
+        if (activeDir !== "across" && cellToWords[`${r},${c}`]?.across) {
+          activeDir = "across";
+        } else {
+          do { c++; } while (c < puzzle.width && puzzle.grid[r][c] === null);
+          if (c < puzzle.width) selectedCell = { r, c };
+        }
+      } else if (key === "ArrowLeft") {
+        if (activeDir !== "across" && cellToWords[`${r},${c}`]?.across) {
+          activeDir = "across";
+        } else {
+          do { c--; } while (c >= 0 && puzzle.grid[r][c] === null);
+          if (c >= 0) selectedCell = { r, c };
+        }
+      } else if (key === "ArrowDown") {
+        if (activeDir !== "down" && cellToWords[`${r},${c}`]?.down) {
+          activeDir = "down";
+        } else {
+          do { r++; } while (r < puzzle.height && puzzle.grid[r][c] === null);
+          if (r < puzzle.height) selectedCell = { r, c };
+        }
+      } else if (key === "ArrowUp") {
+        if (activeDir !== "down" && cellToWords[`${r},${c}`]?.down) {
+          activeDir = "down";
+        } else {
+          do { r--; } while (r >= 0 && puzzle.grid[r][c] === null);
+          if (r >= 0) selectedCell = { r, c };
+        }
+      }
+      focusCellInView(selectedCell.r, selectedCell.c);
+      updateHighlights();
+    }
+
+    // Keyboard listeners
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!document.getElementById("confirmModal").classList.contains("hidden")) return;
+      if (!document.getElementById("winModal").classList.contains("hidden")) return;
+
+      if (e.key === " ") {
+        e.preventDefault();
+        toggleDirection();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        handleBackspace();
+      } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        handleArrowKey(e.key);
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        handleLetterInput(e.key);
+      }
+    });
+
+    // Mobile virtual keyboard fallback
+    hiddenInput.addEventListener("input", (e) => {
+      const val = e.target.value;
+      if (val) {
+        handleLetterInput(val.slice(-1));
+        e.target.value = "";
+      }
+    });
+
+    /*************************************************************************
+     * 6. PROGRESS, CHECKING & ACTIONS
+     *************************************************************************/
+    function updateStats() {
+      let totalCells = 0;
+      let filledCells = 0;
+      for (let r = 0; r < puzzle.height; r++) {
+        for (let c = 0; c < puzzle.width; c++) {
+          if (puzzle.grid[r][c] !== null) {
+            totalCells++;
+            if (userGrid[r][c] !== "") filledCells++;
+          }
+        }
+      }
+
+      let wordsCorrect = 0;
+      for (const w of puzzle.words) {
+        const dr = w.dir === "down" ? 1 : 0;
+        const dc = w.dir === "across" ? 1 : 0;
+        let ok = true;
+        for (let i = 0; i < w.word.length; i++) {
+          if (userGrid[w.r + dr * i][w.c + dc * i] !== w.word[i]) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) wordsCorrect++;
+      }
+
+      filledCountEl.textContent = `${filledCells}/${totalCells}`;
+      wordsCorrectCountEl.textContent = `${wordsCorrect}/${puzzle.words.length}`;
+      return { totalCells, filledCells, wordsCorrect };
+    }
+
+    function checkAutoWin() {
+      const { wordsCorrect } = updateStats();
+      if (wordsCorrect === puzzle.words.length && !winShown) {
+        winShown = true;
+        document.getElementById("winWordCount").textContent = puzzle.words.length;
+        document.getElementById("winModal").classList.remove("hidden");
+      }
+    }
+
+    function showToast(msg, type = "info") {
+      statusToast.textContent = msg;
+      statusToast.className = "rounded-2xl p-3 text-sm font-semibold border shadow-sm animate-pop ";
+      if (type === "success") {
+        statusToast.className += "bg-emerald-50 border-emerald-200 text-emerald-800";
+      } else if (type === "error") {
+        statusToast.className += "bg-red-50 border-red-200 text-red-800";
+      } else {
+        statusToast.className += "bg-indigo-50 border-indigo-200 text-indigo-800";
+      }
+      statusToast.classList.remove("hidden");
+    }
+
+    function hideToast() {
+      statusToast.classList.add("hidden");
+    }
+
+    // Button handlers
+    document.getElementById("toggleDirBtn").addEventListener("click", toggleDirection);
+
+    document.getElementById("checkPuzzleBtn").addEventListener("click", () => {
+      let correct = 0;
+      let incorrect = 0;
+      let empty = 0;
+      for (let r = 0; r < puzzle.height; r++) {
+        for (let c = 0; c < puzzle.width; c++) {
+          if (puzzle.grid[r][c] === null) continue;
+          const val = userGrid[r][c];
+          if (val === "") {
+            statusGrid[r][c] = null;
+            empty++;
+          } else if (val === puzzle.grid[r][c]) {
+            statusGrid[r][c] = "correct";
+            correct++;
+          } else {
+            statusGrid[r][c] = "incorrect";
+            incorrect++;
+          }
+        }
+      }
+      updateHighlights();
+      updateStats();
+      if (incorrect === 0 && empty === 0) {
+        showToast("Every single letter is correct! Congratulations!", "success");
+        checkAutoWin();
+      } else {
+        showToast(`Checked: ${correct} correct, ${incorrect} incorrect, ${empty} empty.`, incorrect > 0 ? "error" : "info");
+      }
+    });
+
+    document.getElementById("revealLetterBtn").addEventListener("click", () => {
+      if (!selectedCell) return;
+      const { r, c } = selectedCell;
+      userGrid[r][c] = puzzle.grid[r][c];
+      statusGrid[r][c] = "correct";
+      moveSelection(1);
+      updateHighlights();
+      updateStats();
+      checkAutoWin();
+    });
+
+    document.getElementById("revealWordBtn").addEventListener("click", () => {
+      const activeWord = getActiveWord();
+      if (!activeWord) return;
+      const dr = activeWord.dir === "down" ? 1 : 0;
+      const dc = activeWord.dir === "across" ? 1 : 0;
+      for (let i = 0; i < activeWord.word.length; i++) {
+        const r = activeWord.r + dr * i;
+        const c = activeWord.c + dc * i;
+        userGrid[r][c] = activeWord.word[i];
+        statusGrid[r][c] = "correct";
+      }
+      updateHighlights();
+      updateStats();
+      checkAutoWin();
+    });
+
+    // Clear Grid Modal
+    const confirmModal = document.getElementById("confirmModal");
+    document.getElementById("clearGridBtn").addEventListener("click", () => {
+      confirmModal.classList.remove("hidden");
+    });
+    document.getElementById("cancelClearBtn").addEventListener("click", () => {
+      confirmModal.classList.add("hidden");
+    });
+    document.getElementById("confirmClearBtn").addEventListener("click", () => {
+      for (let r = 0; r < puzzle.height; r++) {
+        for (let c = 0; c < puzzle.width; c++) {
+          userGrid[r][c] = "";
+          statusGrid[r][c] = null;
+        }
+      }
+      winShown = false;
+      confirmModal.classList.add("hidden");
+      hideToast();
+      updateHighlights();
+      updateStats();
+    });
+
+    // Win Modal
+    document.getElementById("closeWinBtn").addEventListener("click", () => {
+      document.getElementById("winModal").classList.add("hidden");
+    });
+    document.getElementById("playAgainBtn").addEventListener("click", () => {
+      document.getElementById("winModal").classList.add("hidden");
+      initPuzzle();
+    });
+
+    // Regenerate / Shuffle
+    document.getElementById("regenerateBtn").addEventListener("click", initPuzzle);
+
+    // Zoom Controls
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      cellSize = Math.min(52, cellSize + 4);
+      applyCellSize();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      cellSize = Math.max(18, cellSize - 4);
+      applyCellSize();
+    });
+    document.getElementById("fitBtn").addEventListener("click", fitGridToViewport);
+
+    // Start app on load
+    window.addEventListener("DOMContentLoaded", initPuzzle);
+  </script>
 </body>
 </html>
